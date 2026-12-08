@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Snake Game</title>
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #1a1a1a;
+      color: #ffffff;
+      font-family: sans-serif;
+    }
+    canvas {
+      background-color: #000000;
+      display: block;
+    }
+    h1 { margin-bottom: 0; }
+    p { margin-top: 0; color: #aaaaaa; }
+  </style>
+</head>
+<body>
+  <h1>Snake</h1>
+  <p>Score: <span id="score">0</span> | Use Arrow Keys to Move</p>
+  <canvas id="game" width="400" height="400"></canvas>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+
+    const box = 20;
+    let snake = [{ x: 200, y: 200 }];
+    let food = spawnFood();
+    let dx = box, dy = 0;
+    let score = 0;
+
+    document.addEventListener("keydown", changeDirection);
+
+    function spawnFood() {
+      return {
+        x: Math.floor(Math.random() * (canvas.width / box)) * box,
+        y: Math.floor(Math.random() * (canvas.height / box)) * box
+      };
+    }
+
+    function changeDirection(e) {
+      if (e.key === "ArrowUp" && dy === 0) { dx = 0; dy = -box; }
+      else if (e.key === "ArrowDown" && dy === 0) { dx = 0; dy = box; }
+      else if (e.key === "ArrowLeft" && dx === 0) { dx = -box; dy = 0; }
+      else if (e.key === "ArrowRight" && dx === 0) { dx = box; dy = 0; }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw Thorny Borders
+      const thornSize = 10;
+      const thornStep = 20;
+      ctx.fillStyle = "#8d99ae";
+      ctx.strokeStyle = "#4a5568";
+      ctx.lineWidth = 1;
+
+      for (let pos = 0; pos < canvas.width; pos += thornStep) {
+        const mid = pos + thornStep / 2;
+
+        ctx.beginPath();
+        ctx.moveTo(pos + 2, 0);
+        ctx.lineTo(mid, thornSize);
+        ctx.lineTo(pos + thornStep - 2, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(pos + 2, canvas.height);
+        ctx.lineTo(mid, canvas.height - thornSize);
+        ctx.lineTo(pos + thornStep - 2, canvas.height);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, pos + 2);
+        ctx.lineTo(thornSize, mid);
+        ctx.lineTo(0, pos + thornStep - 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(canvas.width, pos + 2);
+        ctx.lineTo(canvas.width - thornSize, mid);
+        ctx.lineTo(canvas.width, pos + thornStep - 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Draw Food (Mouse)
+      const mx = food.x + box / 2;
+      const my = food.y + box / 2;
+
+      ctx.save();
+      ctx.translate(mx, my);
+
+      ctx.strokeStyle = "#d99b9b";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-box * 0.35, box * 0.15);
+      ctx.quadraticCurveTo(-box * 0.62, box * 0.35, -box * 0.52, -box * 0.05);
+      ctx.stroke();
+
+      ctx.fillStyle = "#8d99ae";
+      ctx.beginPath();
+      ctx.arc(-box * 0.05, -box * 0.32, box * 0.18, 0, Math.PI * 2);
+      ctx.arc(-box * 0.05, box * 0.32, box * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#f2a7b3";
+      ctx.beginPath();
+      ctx.arc(-box * 0.05, -box * 0.32, box * 0.09, 0, Math.PI * 2);
+      ctx.arc(-box * 0.05, box * 0.32, box * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#adb5bd";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, box * 0.42, box * 0.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ff758f";
+      ctx.beginPath();
+      ctx.arc(box * 0.42, 0, box * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#111111";
+      ctx.beginPath();
+      ctx.arc(box * 0.16, -box * 0.12, 1.6, 0, Math.PI * 2);
+      ctx.arc(box * 0.16, box * 0.12, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // Draw Python Snake
+      const dirAngle = Math.atan2(dy, dx);
+
+      for (let i = snake.length - 1; i >= 1; i--) {
+        const part = snake[i];
+        const prev = snake[i - 1];
+        const cx = part.x + box / 2;
+        const cy = part.y + box / 2;
+
+        const progress = i / Math.max(snake.length, 1);
+        const radius = (box * 0.46) * (1 - progress * 0.45);
+        const segAngle = Math.atan2(prev.y - part.y, prev.x - part.x);
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(segAngle);
+
+        const bodyGrad = ctx.createLinearGradient(-radius, -radius, radius, radius);
+        bodyGrad.addColorStop(0, "#6b7b3c");
+        bodyGrad.addColorStop(0.5, "#4f5d28");
+        bodyGrad.addColorStop(1, "#364119");
+
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, radius * 1.18, radius * 0.95, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(33, 24, 15, 0.78)";
+        ctx.beginPath();
+        ctx.moveTo(0, -radius * 0.62);
+        ctx.lineTo(radius * 0.55, 0);
+        ctx.lineTo(0, radius * 0.62);
+        ctx.lineTo(-radius * 0.55, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        if (i % 2 === 1 && radius > 5) {
+          ctx.strokeStyle = "rgba(218, 204, 168, 0.55)";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      const head = snake[0];
+      const hx = head.x + box / 2;
+      const hy = head.y + box / 2;
+
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.rotate(dirAngle);
+
+      if (Math.floor(Date.now() / 140) % 3 !== 0) {
+        const tongueLen = 7 + Math.sin(Date.now() / 60) * 2;
+        ctx.strokeStyle = "#d6334c";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(box * 0.45, 0);
+        ctx.lineTo(box * 0.45 + tongueLen * 0.65, 0);
+        ctx.lineTo(box * 0.45 + tongueLen, -2.5);
+        ctx.moveTo(box * 0.45 + tongueLen * 0.65, 0);
+        ctx.lineTo(box * 0.45 + tongueLen, 2.5);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#5c6b32";
+      ctx.beginPath();
+      ctx.moveTo(box * 0.55, 0);
+      ctx.quadraticCurveTo(box * 0.1, -box * 0.52, -box * 0.48, -box * 0.42);
+      ctx.lineTo(-box * 0.35, 0);
+      ctx.lineTo(-box * 0.48, box * 0.42);
+      ctx.quadraticCurveTo(box * 0.1, box * 0.52, box * 0.55, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(33, 24, 15, 0.65)";
+      ctx.beginPath();
+      ctx.ellipse(-box * 0.05, 0, box * 0.22, box * 0.14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#f4d03f";
+      ctx.beginPath();
+      ctx.arc(box * 0.12, -box * 0.26, 2.4, 0, Math.PI * 2);
+      ctx.arc(box * 0.12, box * 0.26, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#111111";
+      ctx.fillRect(box * 0.1, -box * 0.26 - 1.6, 1.3, 3.2);
+      ctx.fillRect(box * 0.1, box * 0.26 - 1.6, 1.3, 3.2);
+
+      ctx.restore();
+
+      // Move Snake
+      const nextHead = { x: snake[0].x + dx, y: snake[0].y + dy };
+
+      // Check Wall or Self Collision
+      if (
+        nextHead.x < -box || nextHead.x > canvas.width ||
+        nextHead.y < -box || nextHead.y > canvas.height ||
+        snake.some(part => part.x === nextHead.x && part.y === nextHead.y)
+      ) {
+        alert("Game Over! Final Score: " + score);
+        snake = [{ x: 200, y: 200 }];
+        dx = box; dy = 0;
+        score = 0;
+        scoreEl.textContent = score;
+        food = spawnFood();
+        return;
+      }
+
+      snake.unshift(nextHead);
+
+      // Check Food Collision
+      if (nextHead.x === food.x && nextHead.y === food.y) {
+        score += 10;
+        scoreEl.textContent = score;
+        food = spawnFood();
+      } else {
+        snake.pop();
+      }
+    }
+
+    setInterval(draw, 150);
+  </script>
+</body>
+</html>
